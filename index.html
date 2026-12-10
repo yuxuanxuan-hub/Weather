@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣分區天氣小卡</title>
+
+    <!-- 2. 更改網頁分頁小圖示 (Favicon)：內嵌 SVG 太陽雲朵圖示，免額外準備圖檔即可顯示 -->
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='38' cy='38' r='22' fill='%23FFB300'/%3E%3Cpath d='M72 78H32c-11 0-20-9-20-20 0-10.3 7.8-18.8 17.8-19.9C33.5 27.6 43.4 20 55 20c14.9 0 27 12.1 27 27 0 1.2-.1 2.4-.3 3.5C88.7 52.8 94 59.3 94 67c0 6.1-4.9 11-11 11H72z' fill='%23FFFFFF' stroke='%234A90E2' stroke-width='4'/%3E%3C/svg%3E">
+    <!-- 💡 若你有自己的圖片檔（例如 weather.png），可改用下方這行： -->
+    <!-- <link rel="icon" type="image/png" href="weather.png"> -->
+
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --card-bg: rgba(255, 255, 255, 0.88);
+            /* 半透明卡片背景，透出底圖質感 */
+            --text-color: #333333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+
+            /* 1. 插入天氣背景底圖 + 柔和白霧漸層遮罩（確保文字清晰易讀） */
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.35), rgba(240, 247, 255, 0.55)),
+                url('https://images.unsplash.com/photo-1513002749550-c59d786b8e6c?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            /* 滾動頁面時背景固定不動 */
+            background-repeat: no-repeat;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #1e3752;
+            text-shadow: 0 2px 8px rgba(255, 255, 255, 0.9);
+            font-weight: 800;
+        }
+
+        /* 搜尋與篩選控制區 */
+        .controls-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* 搜尋欄位樣式 */
+        .search-box {
+            width: 100%;
+            max-width: 350px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            background-color: rgba(255, 255, 255, 0.92);
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+        }
+
+        /* 區域切換按鈕區 */
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            background-color: rgba(255, 255, 255, 0.85);
+            color: #444;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active,
+        .filter-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4);
+        }
+
+        /* 天氣卡片容器 */
+        .weather-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        /* 天氣卡片樣式（毛玻璃半透明質感） */
+        .weather-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-6px);
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 12px 24px rgba(74, 144, 226, 0.25);
+        }
+
+        .weather-card::after {
+            content: '點擊查看詳情';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 0.8rem;
+            padding: 4px 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .weather-card:hover::after {
+            opacity: 1;
+        }
+
+        .city-name {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .weather-status {
+            font-size: 1.1rem;
+            color: #5a6a7e;
+            margin-bottom: 15px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rain-chance {
+            background-color: #e8f4fd;
+            color: var(--primary-color);
+            padding: 8px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .loading {
+            font-size: 1.2rem;
+            color: #2c3e50;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin-top: 30px;
+            grid-column: 1 / -1;
+            text-align: center;
+        }
+
+        /* ================= 彈出視窗 (Modal) 樣式 ================= */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 550px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            font-size: 1.8rem;
+            color: #999;
+            cursor: pointer;
+            border: none;
+            background: none;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .modal-header {
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.8rem;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .region-badge {
+            font-size: 0.9rem;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+        }
+
+        .forecast-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .forecast-item {
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .forecast-time {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .forecast-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>臺灣即時天氣預報</h1>
+
+    <div class="controls-wrapper">
+        <div class="search-box">
+            <input type="text" id="search-input" class="search-input" placeholder="🔍 搜尋城市名稱 (例如：臺北、高雄)...">
+        </div>
+
+        <div class="filter-container">
+            <button class="filter-btn active" data-region="全部">全部區域</button>
+            <button class="filter-btn" data-region="北部">北部</button>
+            <button class="filter-btn" data-region="中部">中部</button>
+            <button class="filter-btn" data-region="南部">南部</button>
+            <button class="filter-btn" data-region="東部">東部</button>
+            <button class="filter-btn" data-region="離島">離島</button>
+        </div>
+    </div>
+
+    <div class="weather-container" id="weather-cards">
+        <div class="loading">天氣資料載入中...</div>
+    </div>
+
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-content">
+            <button class="close-btn" id="close-modal">&times;</button>
+            <div class="modal-header">
+                <h2>
+                    <span id="modal-city-name">城市名稱</span>
+                    <span class="region-badge" id="modal-region">區域</span>
+                </h2>
+            </div>
+            <div class="forecast-list" id="modal-forecast-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const regionMapping = {
+            '北部': ['基隆市', '臺北市', '新北市', '桃園市', '新竹市', '新竹縣', '宜蘭縣'],
+            '中部': ['苗栗縣', '臺中市', '彰化縣', '南投縣', '雲林縣'],
+            '南部': ['嘉義市', '嘉義縣', '臺南市', '高雄市', '屏東縣'],
+            '東部': ['花蓮縣', '臺東縣'],
+            '離島': ['澎湖縣', '金門縣', '連江縣']
+        };
+
+        const API_KEY = 'YOUR_API_KEY_HERE';
+        const API_URL = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?Authorization=${API_KEY}`;
+
+        let allWeatherData = [];
+        let currentRegion = '全部';
+        let searchKeyword = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupFilterEvents();
+            setupSearchEvent();
+            setupModalEvents();
+            fetchWeatherData();
+        });
+
+        function setupFilterEvents() {
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    buttons.forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentRegion = e.target.dataset.region;
+                    renderCards();
+                });
+            });
+        }
+
+        function setupSearchEvent() {
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                searchKeyword = e.target.value.trim().replace(/台/g, '臺');
+                renderCards();
+            });
+        }
+
+        function setupModalEvents() {
+            const modal = document.getElementById('detail-modal');
+            const closeBtn = document.getElementById('close-modal');
+            closeBtn.addEventListener('click', () => modal.classList.remove('show'));
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) modal.classList.remove('show');
+            });
+        }
+
+        async function fetchWeatherData() {
+            const container = document.getElementById('weather-cards');
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('API 請求失敗');
+
+                const data = await response.json();
+                const locationList = data.records.location;
+
+                allWeatherData = locationList.map(loc => {
+                    const locationName = loc.locationName;
+                    const weatherElements = loc.weatherElement;
+
+                    const wx = weatherElements.find(el => el.elementName === 'Wx').time;
+                    const pop = weatherElements.find(el => el.elementName === 'PoP').time;
+                    const minT = weatherElements.find(el => el.elementName === 'MinT').time;
+                    const maxT = weatherElements.find(el => el.elementName === 'MaxT').time;
+                    const ci = weatherElements.find(el => el.elementName === 'CI').time;
+
+                    const forecasts = wx.map((item, index) => ({
+                        startTime: formatTime(item.startTime),
+                        endTime: formatTime(item.endTime),
+                        status: item.parameter.parameterName,
+                        rain: pop[index].parameter.parameterName,
+                        minTemp: minT[index].parameter.parameterName,
+                        maxTemp: maxT[index].parameter.parameterName,
+                        comfort: ci[index].parameter.parameterName
+                    }));
+
+                    let region = '未知';
+                    for (const [key, cities] of Object.entries(regionMapping)) {
+                        if (cities.includes(locationName)) {
+                            region = key;
+                            break;
+                        }
+                    }
+
+                    return {
+                        name: locationName,
+                        region: region,
+                        currentStatus: forecasts[0].status,
+                        currentRain: forecasts[0].rain,
+                        forecasts: forecasts
+                    };
+                });
+
+                renderCards();
+
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = `<div class="loading" style="color:red;">資料載入失敗，請檢查 API Key 是否正確。</div>`;
+            }
+        }
+
+        function formatTime(timeStr) {
+            const datePart = timeStr.split(' ')[0].slice(5).replace('-', '/');
+            const timePart = timeStr.split(' ')[1].slice(0, 5);
+            return `${datePart} ${timePart}`;
+        }
+
+        function renderCards() {
+            const container = document.getElementById('weather-cards');
+
+            const filteredData = allWeatherData.filter(item => {
+                const matchRegion = (currentRegion === '全部') || (item.region === currentRegion);
+                const matchKeyword = item.name.includes(searchKeyword);
+                return matchRegion && matchKeyword;
+            });
+
+            if (filteredData.length === 0) {
+                container.innerHTML = '<div class="loading">找不到符合條件的城市 🕵️‍♂️</div>';
+                return;
+            }
+
+            container.innerHTML = filteredData.map(item => `
+                <div class="weather-card" onclick="openDetailModal('${item.name}')">
+                    <div class="city-name">${item.name}</div>
+                    <div class="weather-status">🌤️ ${item.currentStatus}</div>
+                    <div class="rain-chance">
+                        💧 降雨機率 ${item.currentRain}%
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openDetailModal(cityName) {
+            const cityData = allWeatherData.find(item => item.name === cityName);
+            if (!cityData) return;
+
+            document.getElementById('modal-city-name').textContent = cityData.name;
+            document.getElementById('modal-region').textContent = cityData.region;
+
+            const forecastListEl = document.getElementById('modal-forecast-list');
+            forecastListEl.innerHTML = cityData.forecasts.map((f, idx) => {
+                const periodLabel = idx === 0 ? '目前時段' : (idx === 1 ? '下一時段' : '未來時段');
+                return `
+                    <div class="forecast-item">
+                        <div class="forecast-time">🕒 ${periodLabel} (${f.startTime} ~ ${f.endTime})</div>
+                        <div class="forecast-details">
+                            <div><strong>天氣：</strong>${f.status}</div>
+                            <div><strong>溫度：</strong>${f.minTemp}°C ~ ${f.maxTemp}°C</div>
+                            <div><strong>降雨機率：</strong>${f.rain}%</div>
+                            <div><strong>體感：</strong>${f.comfort}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('detail-modal').classList.add('show');
+        }
+    </script>
+</body>
+
+</html>
