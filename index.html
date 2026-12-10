@@ -6,17 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>臺灣分區天氣小卡</title>
 
-    <!-- 2. 更改網頁分頁小圖示 (Favicon)：內嵌 SVG 太陽雲朵圖示，免額外準備圖檔即可顯示 -->
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='38' cy='38' r='22' fill='%23FFB300'/%3E%3Cpath d='M72 78H32c-11 0-20-9-20-20 0-10.3 7.8-18.8 17.8-19.9C33.5 27.6 43.4 20 55 20c14.9 0 27 12.1 27 27 0 1.2-.1 2.4-.3 3.5C88.7 52.8 94 59.3 94 67c0 6.1-4.9 11-11 11H72z' fill='%23FFFFFF' stroke='%234A90E2' stroke-width='4'/%3E%3C/svg%3E">
-    <!-- 💡 若你有自己的圖片檔（例如 weather.png），可改用下方這行： -->
-    <!-- <link rel="icon" type="image/png" href="weather.png"> -->
 
     <style>
         :root {
             --primary-color: #4a90e2;
             --card-bg: rgba(255, 255, 255, 0.88);
-            /* 半透明卡片背景，透出底圖質感 */
             --text-color: #333333;
         }
 
@@ -35,14 +31,12 @@
             padding: 20px;
             min-height: 100vh;
 
-            /* 1. 插入天氣背景底圖 + 柔和白霧漸層遮罩（確保文字清晰易讀） */
             background-image:
                 linear-gradient(rgba(255, 255, 255, 0.35), rgba(240, 247, 255, 0.55)),
                 url('https://images.unsplash.com/photo-1513002749550-c59d786b8e6c?auto=format&fit=crop&w=1920&q=80');
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
-            /* 滾動頁面時背景固定不動 */
             background-repeat: no-repeat;
         }
 
@@ -53,7 +47,6 @@
             font-weight: 800;
         }
 
-        /* 搜尋與篩選控制區 */
         .controls-wrapper {
             display: flex;
             flex-direction: column;
@@ -64,7 +57,6 @@
             max-width: 800px;
         }
 
-        /* 搜尋欄位樣式 */
         .search-box {
             width: 100%;
             max-width: 350px;
@@ -88,7 +80,6 @@
             box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
         }
 
-        /* 區域切換按鈕區 */
         .filter-container {
             display: flex;
             gap: 10px;
@@ -116,7 +107,6 @@
             box-shadow: 0 4px 12px rgba(74, 144, 226, 0.4);
         }
 
-        /* 天氣卡片容器 */
         .weather-container {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -125,7 +115,6 @@
             max-width: 1200px;
         }
 
-        /* 天氣卡片樣式（毛玻璃半透明質感） */
         .weather-card {
             background: var(--card-bg);
             backdrop-filter: blur(8px);
